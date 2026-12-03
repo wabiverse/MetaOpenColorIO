@@ -1,6 +1,13 @@
 // swift-tools-version: 5.10
 import PackageDescription
 
+// a library that exports nothing can not be a dll, so windows links it into whatever uses it
+#if os(Windows)
+  let libraryType: Product.Library.LibraryType? = nil
+#else
+  let libraryType: Product.Library.LibraryType? = .dynamic
+#endif
+
 var ocioExclude: [String] = []
 #if !os(macOS) && !os(visionOS) && !os(iOS) && !os(tvOS) && !os(watchOS)
   ocioExclude = [
@@ -36,7 +43,7 @@ ocioDeps += sse2neonDeps
 
 #if os(Windows) || os(Cygwin) || os(WASI) || os(Android)
   let expatProducts: [Product] = [
-    .library(name: "expat", type: .dynamic, targets: ["expat"]),
+    .library(name: "expat", type: libraryType, targets: ["expat"]),
   ]
 #else
   let expatProducts: [Product] = []
@@ -59,9 +66,9 @@ let package = Package(
     ),
   ] + expatProducts,
   dependencies: [
-    .package(url: "https://github.com/wabiverse/MetaImath.git", from: "1.0.0"),
-    .package(url: "https://github.com/wabiverse/MetaOpenEXR.git", from: "1.0.0"),
-    .package(url: "https://github.com/wabiverse/MetaMiniZip.git", from: "1.0.0"),
+    .package(url: "https://github.com/wabiverse/MetaImath.git", from: "1.0.1"),
+    .package(url: "https://github.com/wabiverse/MetaOpenEXR.git", from: "1.0.1"),
+    .package(url: "https://github.com/wabiverse/MetaMiniZip.git", from: "1.0.1"),
     .package(url: "https://github.com/wabiverse/MetaYaml.git", from: "1.0.0"),
   ],
   targets: sse2neonTargets + [
@@ -88,6 +95,8 @@ let package = Package(
       ],
       linkerSettings: [
         .linkedLibrary("expat", .when(platforms: Arch.OS.nixnodroid.platform)),
+        .linkedLibrary("gdi32", .when(platforms: [.windows])),
+        .linkedLibrary("user32", .when(platforms: [.windows])),
         .linkedFramework("ColorSync", .when(platforms: Arch.OS.apple.platform)),
         .linkedFramework("CoreGraphics", .when(platforms: Arch.OS.apple.platform)),
       ]
